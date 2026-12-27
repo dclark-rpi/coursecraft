@@ -84,11 +84,24 @@ Built to the conventions of the [ArtCraft](https://github.com/storytold) Craftin
 ## Build from source
 
 You need [Rust](https://rustup.rs) 1.99 or newer.
+These are more up to date instructions to compile the full application including the webassembly player that gets included in the main application.
 
+First you need to clone the repository
+```sh
+git clone https://github.com/ad1-kamath/coursecraft.git
+```
+or update your clone with a newer release from the original repository
+```sh
+git pull https://github.com/ad1-kamath/coursecraft.git
+```
+to start compiling ``` cd coursecraft ``` into the directory that was created
+then run the following, each step will compile what is required for the next step.
 
 ```sh
-cargo xtask build-player         # puts the player inside the desktop app, so it can publish
-cargo run --release -p coursecraft
+cargo install trunk
+rustup target add wasm32-unknown-unknown     # install the WebAssembly compilation target for your Rust toolchain.
+cargo xtask build-player                     # puts the player inside the desktop app, so it can publish
+cargo run --release -p coursecraft           # this builds the main gui application and runs it after a compile
 ```
 
 Without `build-player`, the editor still runs, but its Publish button explains that this build has no player. You need [trunk](https://trunkrs.dev) and the `wasm32-unknown-unknown` target for that step and for the web editor:
