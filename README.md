@@ -94,6 +94,14 @@ or update your clone with a newer release from the original repository
 ```sh
 git pull https://github.com/ad1-kamath/coursecraft.git
 ```
+If you get an error that you've local file changes and the git pull has aborted, then do the following,
+```sh
+git stash
+git pull https://github.com/ad1-kamath/coursecraft.git
+git stash pop
+```
+this will allow your local repository to update
+
 to start compiling ``` cd coursecraft ``` into the directory that was created
 then run the following, each step will compile what is required for the next step.
 
@@ -103,7 +111,10 @@ rustup target add wasm32-unknown-unknown     # install the WebAssembly compilati
 cargo xtask build-player                     # puts the player inside the desktop app, so it can publish
 cargo run --release -p coursecraft           # this builds the main gui application and runs it after a compile
 ```
-
+to build the coursecraft-cli or coursecraft-mcp files, do the following
+```sh
+cargo build --release
+```
 Without `build-player`, the editor still runs, but its Publish button explains that this build has no player. You need [trunk](https://trunkrs.dev) and the `wasm32-unknown-unknown` target for that step and for the web editor:
 
 ```sh
