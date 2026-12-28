@@ -1105,6 +1105,9 @@ pub struct AnswerSnapshot {
     /// reset` restores the objects' start states) can show the same layer.
     #[serde(default)]
     pub object_feedback_layer: Option<String>,
+    /// The states of the objects a freeform question is answered with, when it was graded.
+    #[serde(default)]
+    pub object_states: BTreeMap<String, String>,
 }
 
 /// What the learner submitted for the last graded question.
@@ -3555,6 +3558,31 @@ impl<'c> Player<'c> {
             }
             NavMode::Locked => false,
         }
+    }
+
+    /// What the learner submitted in the text box `object`, while answers are reviewed and a
+    /// fill-in is typed there. Its variable may hold something else by then.
+    #[must_use]
+    pub fn reviewed_input_text(&self, object: &str) -> Option<&str> {
+        let slide = self.current_slide()?;
+        let question = slide.question.as_ref()?;
+        (self.is_reviewing()
+            && question.kind == QuestionKind::FillIn
+            && question.input_object.as_deref() == Some(object)
+            && self.st.review_answers.contains_key(&slide.id))
+        .then_some(self.st.text_entry.as_str())
+    }
+
+    /// Whether the text box `object` is where a fill-in that is final is typed.
+    #[must_use]
+    pub fn input_locked(&self, object: &str) -> bool {
+        self.question_locked()
+            && self
+                .current_slide()
+                .and_then(|slide| slide.question.as_ref())
+                .is_some_and(|q| {
+                    q.kind == QuestionKind::FillIn && q.input_object.as_deref() == Some(object)
+                })
     }
 
     /// Whether the current slide's question is answered or out of attempts.

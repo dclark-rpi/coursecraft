@@ -1888,6 +1888,16 @@ impl SlideView {
         self.keyboard_drag = drag;
     }
 
+    /// Whether the learner is holding an answer: dragging an item, or with a word picked up.
+    /// Escape puts it back.
+    #[must_use]
+    pub fn holds_answer(&self) -> bool {
+        self.pointer.drag.is_some()
+            || self.pointer.word_bank_pick.is_some()
+            || self.keyboard_drag.is_some()
+            || self.keyboard_word_bank_pick.is_some()
+    }
+
     /// Tell the view which word bank word the keyboard has picked up, so
     /// it paints picked up like a pointer-picked word.
     pub fn set_keyboard_word_bank_pick(&mut self, pick: Option<usize>) {
@@ -2990,6 +3000,7 @@ pub(crate) fn is_object_clickable(player: &Player<'_>, id: &str) -> bool {
             | coursecraft_course::ObjectKind::Video { .. }
     ) || obj.kind.input_kind().is_some()
         || is_zoomable_picture(obj)
+        || player.click_changes_state(obj)
     {
         return true;
     }
@@ -3076,7 +3087,7 @@ impl SlideView {
         self.text_buffers.retain(|(sid, _), _| sid == &slide_id);
         let text = theme
             .and_then(|th| crate::color::parse_color(&th.text))
-            .unwrap_or_else(|| Color32::from_rgb(0x1F, 0x1F, 0x1F));
+            .map_or(Color32::from_rgb(0x1F, 0x1F, 0x1F), crate::paint::box_ink);
         let accent = theme
             .and_then(|th| crate::color::parse_color(&th.accent))
             .unwrap_or_else(|| Color32::from_rgb(0x2F, 0x6F, 0xEB));
@@ -3165,6 +3176,7 @@ impl SlideView {
             let response = host.put(
                 screen,
                 edit.id(id)
+                    .interactive(!player.input_locked(object))
                     .frame(egui::Frame::NONE.inner_margin(egui::Margin::symmetric(pad_x, pad_y)))
                     .hint_text(hint)
                     .text_color(text)
@@ -3580,6 +3592,10 @@ pub(crate) fn widget_inert(player: &Player<'_>, items: &[DrawItem], item: &DrawI
     ) {
         return false;
     }
+    if player.is_reviewing() && matches!(item.visual, Visual::MatchRow { .. }) {
+        // The painted row shows the answer and its mark; a list would cover the mark.
+        return true;
+    }
     let Some(slide) = player.current_slide() else {
         return false;
     };
@@ -3671,9 +3687,10 @@ fn show_question_widgets(
     let Some(question) = player.current_slide().and_then(|s| s.question.as_ref()) else {
         return inputs;
     };
+    // The boxes are light on every theme.
     let text = theme
         .and_then(|th| crate::color::parse_color(&th.text))
-        .unwrap_or_else(|| Color32::from_rgb(0x1F, 0x1F, 0x1F));
+        .map_or(Color32::from_rgb(0x1F, 0x1F, 0x1F), crate::paint::box_ink);
     let accent = theme
         .and_then(|th| crate::color::parse_color(&th.accent))
         .unwrap_or_else(|| Color32::from_rgb(0x2F, 0x6F, 0xEB));
@@ -3689,7 +3706,7 @@ fn show_question_widgets(
             .answer_style
             .as_ref()
             .and_then(|s| crate::color::parse_color(&s.color))
-            .unwrap_or(text),
+            .map_or(text, crate::paint::box_ink),
         accent,
     };
     let mut host = ui.new_child(

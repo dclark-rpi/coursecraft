@@ -990,8 +990,9 @@ impl PlayerFrame {
         let notice_banner_rect = notice_banner.as_ref().map(|l| l.rect);
         let review_text = review_banner_text(player);
         let review_base = match &notice_banner {
-            Some(l) => Rect::from_min_max(Pos2::new(full.min.x, l.rect.max.y), full.max),
-            None => full,
+            Some(l) => Rect::from_min_max(Pos2::new(stage.min.x, l.rect.max.y), stage.max),
+            // Beside a docked sidebar, not over it.
+            None => stage,
         };
         let review_banner = review_text
             .as_deref()
@@ -1004,6 +1005,13 @@ impl PlayerFrame {
             Rect::from_min_max(stage.min, Pos2::new(stage.max.x, bottom))
         } else {
             stage
+        };
+        // The review bar stays up for the whole review, so the slide starts under it.
+        let slide_area = match review_banner_rect {
+            Some(bar) if bar.max.y > slide_area.min.y && bar.max.y < slide_area.max.y => {
+                Rect::from_min_max(Pos2::new(slide_area.min.x, bar.max.y), slide_area.max)
+            }
+            _ => slide_area,
         };
         let slide_rect = if valid_rect(slide_area) {
             slide_rect(slide_area, player)
@@ -2016,6 +2024,10 @@ pub(crate) fn review_banner_text(player: &Player<'_>) -> Option<String> {
         course.chrome_string("reviewQuestion"),
         &[("n", &position.to_string()), ("total", &total.to_string())],
     );
+    if question.is_survey() {
+        // A survey answer is neither right nor wrong, and earns no points.
+        return Some(format!("{} · {}", course.chrome_string("reviewing"), place));
+    }
     let result = if answer.correct {
         course.chrome_string("reviewCorrect")
     } else {
